@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Okina, la boutique</title>
+  <meta name="description" content="La boutique Okina : choisis une case, paie en Litecoin ou par PayPal, puis ouvre un ticket sur Discord.">
+  <meta name="theme-color" content="#ff8a65">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/dela-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="hero">
+    <svg class="fat" viewBox="0 0 1200 600" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M-60 90C160 40 260 250 200 640"/>
+      <path d="M130-40C400 60 470 300 400 640"/>
+      <path d="M360-40C620 80 690 320 610 640"/>
+      <path d="M590-40C850 80 910 320 830 640"/>
+      <path d="M820-40C1070 80 1130 320 1050 640"/>
+      <path d="M1050-40C1290 80 1350 320 1270 640"/>
+    </svg>
+    <div class="hero-text">
+      <h1>Okina</h1>
+      <p id="tagline"></p>
+      <a id="discord-top" class="btn btn-nori" target="_blank" rel="noopener" hidden>Rejoindre le Discord</a>
+    </div>
+  </header>
+  <div class="nori-band" aria-hidden="true"><span lang="ja">おきな</span></div>
+
+  <main>
+    <div id="setup" class="setup" hidden></div>
+    <h2 class="sr-only">Les produits</h2>
+    <div id="bento" class="bento" aria-busy="true"></div>
+  </main>
+
+  <footer>
+    <p>Okina</p>
+    <nav>
+      <a id="discord-bottom" target="_blank" rel="noopener" hidden>Discord</a>
+      <button id="open-login" class="link" type="button">Espace gérant</button>
+    </nav>
+  </footer>
+
+  <div id="owner-bar" class="owner-bar" hidden>
+    <button id="add-case" type="button">Nouvelle case</button>
+    <button id="open-settings" type="button">Réglages</button>
+    <button id="toggle-preview" type="button" aria-pressed="false">Vue client</button>
+    <button id="logout" type="button">Quitter</button>
+  </div>
+
+  <dialog id="checkout" class="ticket" aria-labelledby="checkout-title"></dialog>
+
+  <dialog id="login" class="panel" aria-labelledby="login-title">
+    <form>
+      <h2 id="login-title">Espace gérant</h2>
+      <label>Mot de passe
+        <input name="password" type="password" autocomplete="current-password" required>
+      </label>
+      <p class="error" role="alert"></p>
+      <div class="actions">
+        <button class="btn btn-line" type="button" data-close>Annuler</button>
+        <button class="btn btn-nori" type="submit">Se connecter</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="settings" class="panel" aria-labelledby="settings-title">
+    <form>
+      <h2 id="settings-title">Réglages de la boutique</h2>
+      <label>Adresse Litecoin
+        <input name="ltcAddress" autocomplete="off" spellcheck="false" placeholder="ltc1…">
+        <small>L'adresse de réception de ton portefeuille LTC.</small>
+      </label>
+      <label>Lien PayPal.Me
+        <input name="paypalUsername" autocomplete="off" spellcheck="false" placeholder="paypal.me/tonnom">
+      </label>
+      <label>Invitation Discord
+        <input name="discordUrl" autocomplete="off" spellcheck="false" placeholder="discord.gg/…">
+        <small>Là où tes clients ouvrent leur ticket. Choisis une invitation qui n'expire jamais.</small>
+      </label>
+      <label>Devise des prix
+        <select name="currency">
+          <option value="EUR">Euro (EUR)</option>
+          <option value="USD">Dollar américain (USD)</option>
+          <option value="CAD">Dollar canadien (CAD)</option>
+          <option value="CHF">Franc suisse (CHF)</option>
+          <option value="GBP">Livre sterling (GBP)</option>
+        </select>
+      </label>
+      <label>Phrase d'accueil
+        <textarea name="tagline" rows="2" maxlength="200"></textarea>
+      </label>
+      <p class="error" role="alert"></p>
+      <div class="actions">
+        <button class="btn btn-line" type="button" data-close>Annuler</button>
+        <button class="btn btn-nori" type="submit">Enregistrer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status"></div>
+  <noscript><p class="noscript">Active JavaScript pour voir la boutique.</p></noscript>
+</body>
+</html>
