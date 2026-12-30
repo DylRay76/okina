@@ -5,6 +5,7 @@ import { cases } from "../../db/schema.js";
 import { isOwner } from "../../lib/auth.js";
 import { json } from "../../lib/http.js";
 import { getSettings } from "../../lib/shop.js";
+import { paypalReady } from "../../lib/payments.js";
 
 export default async (req: Request) => {
   const [settings, rows] = await Promise.all([
@@ -17,7 +18,7 @@ export default async (req: Request) => {
     tagline: settings.tagline,
     currency: settings.currency,
     discordUrl: settings.discordUrl,
-    methods: { ltc: settings.ltcAddress !== "", paypal: settings.paypalUsername !== "" },
+    methods: { ltc: settings.ltcAddress !== "", paypal: paypalReady() },
     cases: rows.map(({ id, title, description, priceCents, sushi }) => ({ id, title, description, priceCents, sushi })),
     ...(owner ? { settings } : {}),
   });

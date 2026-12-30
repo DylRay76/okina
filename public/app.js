@@ -300,15 +300,21 @@ function copyRow(text, { big = false, label, copy = text }) {
   return el("div", { class: "copy" }, value, button);
 }
 
-async function checkout(item, method, trigger) {
+let pendingCheckout;
+function checkout(item, method, trigger) {
+  pendingCheckout = { item, method, trigger };
+  $("customer").querySelector("form").reset();
+  $("customer").showModal();
+}
+
+async function performCheckout(item, method, trigger, customerName, discordId) {
   trigger.disabled = true;
   trigger.setAttribute("aria-busy", "true");
   let order;
   try {
-    order = await api("/api/checkout", "POST", { caseId: item.id, method });
+    order = await api("/api/checkout", "POST", { caseId: item.id, method, customerName, discordId });
   } catch (error) {
-    toast(error.message);
-    return;
+    throw error;
   } finally {
     trigger.disabled = false;
     trigger.removeAttribute("aria-busy");
@@ -330,7 +336,7 @@ async function checkout(item, method, trigger) {
         el("p", { text: "Envoie uniquement du LTC, sur le réseau Litecoin." + (order.ltcAmount ? " Le montant suit le cours actuel : paie sans attendre." : "") }))
     : el("li", {},
         el("h3", { text: "Paie sur PayPal" }),
-        el("p", { text: `Mets le numéro ${order.code} dans la note du paiement.` }),
+          el("p", { text: "Valide le paiement sur PayPal, puis reviens ici." }),
         el("a", { class: "btn btn-nori", href: order.paypalUrl, target: "_blank", rel: "noopener", text: `Payer ${price} sur PayPal` }));
 
   const dialog = $("checkout");
@@ -342,13 +348,26 @@ async function checkout(item, method, trigger) {
     el("ol", {},
       payStep,
       el("li", {},
-        el("h3", { text: "Ouvre un ticket sur Discord" }),
-        el("p", { text: "Colle ce message et ajoute une capture de ton paiement." }),
-        copyRow(message, { label: "le message" }),
+          el("h3", { text: "Suivi de la commande" }),
+          el("p", { id: "payment-progress", text: "En attente de confirmation du paiement…" }),
         order.discordUrl && el("a", { class: "btn btn-wasabi", href: order.discordUrl, target: "_blank", rel: "noopener", text: "Ouvrir Discord" }),
-        el("p", { text: "Garde bien ce numéro : ta commande n'est prise en compte qu'avec ton ticket." })))));
+          el("p", { text: "Le ticket Discord sera créé automatiquement après confirmation." })))));
   dialog.showModal();
   dialog.scrollTop = 0;
+  const progress = dialog.querySelector("#payment-progress");
+  const poll = async () => {
+    if (!progress?.isConnected || !dialog.open) return;
+    try {
+      const result = await api("/api/payment-status?id=" + encodeURIComponent(order.code), "GET");
+      if (result.status === "created") {
+        progress.textContent = "Paiement confirmé. Ton ticket Discord est ouvert.";
+        return;
+      }
+      if (result.status === "payment_confirmed") progress.textContent = "Paiement confirmé. Création du ticket en cours…";
+    } catch { progress.textContent = "Vérification temporairement indisponible. Nouvel essai automatique…"; }
+    setTimeout(poll, 15000);
+  };
+  setTimeout(poll, 5000);
 }
 
 /* ---------- Login and settings ---------- */
@@ -393,6 +412,35 @@ bindForm($("login"), async ({ password }) => {
   preview = false;
   await load();
 });
+bindForm($("customer"), async ({ customerName, discordId }) => {
+  const { item, method, trigger } = pendingCheckout;
+  await performCheckout(item, method, trigger, customerName, discordId);
+});
+async function showOrders() {
+  const orders = await api("/api/orders", "GET");
+  const list = $("order-list");
+  list.replaceChildren();
+  if (!orders.length) list.append(el("p", { text: "Aucune commande." }));
+  for (const order of orders) {
+    const row = el("div", { class: "ticket-line" },
+      el("p", { text: `${order.id} · ${order.product} · ${order.customerName} · ${order.method} · ${(order.totalCents / 100).toFixed(2)} ${order.currency} · ${order.status}` }));
+    if (order.status !== "created") {
+      row.append(el("button", { class: "btn btn-nori", type: "button", text: "Confirmer le paiement", onclick: async () => {
+        if (!confirm("As-tu vérifié la réception des fonds pour cette commande ?")) return;
+        try {
+          await api("/api/orders", "POST", { id: order.id, confirmed: true });
+          await showOrders();
+          toast("Ticket Discord créé.");
+        } catch (error) { toast(error.message); }
+      }}));
+    }
+    list.append(row);
+  }
+}
+$("review-orders").addEventListener("click", async () => {
+  try { await showOrders(); $("orders").showModal(); } catch (error) { toast(error.message); }
+});
+$("close-orders").addEventListener("click", () => $("orders").close());
 bindForm($("settings"), async (values) => {
   await api("/api/settings", "PUT", values);
   await load();
@@ -430,3 +478,16 @@ addEventListener("beforeunload", (event) => {
 skeleton();
 await load({ animate: true });
 if (location.pathname.replace(/\/$/, "") === "/gerant" && shop && !shop.owner) openLogin();
+const returnedPayment = new URLSearchParams(location.search).get("payment");
+if (returnedPayment && /^OKI-[A-Z2-9]{6}$/.test(returnedPayment)) {
+  history.replaceState(null, "", location.pathname);
+  const checkReturn = async () => {
+    try {
+      const result = await api("/api/payment-status?id=" + encodeURIComponent(returnedPayment), "GET");
+      if (result.status === "created") { toast("Paiement confirmé. Ticket Discord ouvert."); return; }
+      toast(result.status === "payment_confirmed" ? "Création du ticket en cours." : "Paiement en attente.");
+    } catch { toast("Vérification temporairement indisponible."); }
+    setTimeout(checkReturn, 15000);
+  };
+  await checkReturn();
+}

@@ -44,6 +44,7 @@
   </footer>
 
   <div id="owner-bar" class="owner-bar" hidden>
+    <button id="review-orders" type="button">Commandes</button>
     <button id="add-case" type="button">Nouvelle case</button>
     <button id="open-settings" type="button">Réglages</button>
     <button id="toggle-preview" type="button" aria-pressed="false">Vue client</button>
@@ -51,6 +52,22 @@
   </div>
 
   <dialog id="checkout" class="ticket" aria-labelledby="checkout-title"></dialog>
+  <dialog id="customer" class="panel">
+    <form>
+      <h2>Informations de commande</h2>
+      <label>Ton nom ou pseudo <input name="customerName" maxlength="100" required></label>
+      <label>Identifiant Discord (facultatif) <input name="discordId" inputmode="numeric" pattern="[0-9]{17,19}" placeholder="ID Discord"></label>
+      <p class="error" role="alert"></p>
+      <div class="actions"><button class="btn btn-line" type="button" data-close>Annuler</button>
+      <button class="btn btn-nori" type="submit">Continuer</button></div>
+    </form>
+  </dialog>
+  <dialog id="orders" class="panel">
+    <h2>Commandes</h2>
+    <p>Vérifie les fonds reçus avant de confirmer une commande.</p>
+    <div id="order-list"></div>
+    <button class="btn btn-line" id="close-orders" type="button">Fermer</button>
+  </dialog>
 
   <dialog id="login" class="panel" aria-labelledby="login-title">
     <form>
